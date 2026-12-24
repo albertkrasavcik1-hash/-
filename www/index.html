@@ -2,421 +2,582 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Побег из тюрьмы v2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Побег из тюрьмы 3D</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0d1117;
-      color: #e6edf3;
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body {
       margin: 0;
-      padding: 16px;
-      display: flex;
-      justify-content: center;
-    }
-    .game {
+      padding: 0;
       width: 100%;
-      max-width: 480px;
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 14px;
-      padding: 20px;
-      box-sizing: border-box;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      height: 100%;
+      overflow: hidden;
+      background: #0b0f14;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    .header {
+    #canvas-wrap { position: fixed; inset: 0; }
+    #hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      gap: 10px;
     }
-    h1 {
-      font-size: 20px;
-      margin: 0;
-    }
-    .badge {
-      font-size: 11px;
-      background: #21262d;
-      color: #8b949e;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid #30363d;
-    }
-    .stats {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-      color: #c9d1d9;
-      background: #0d1117;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #21262d;
-      margin-bottom: 16px;
+    .panel {
+      background: rgba(13, 17, 23, 0.78);
+      border: 1px solid rgba(139, 148, 158, 0.35);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      backdrop-filter: blur(4px);
     }
     .bar-bg {
-      width: 100%;
-      height: 8px;
+      width: 140px;
+      height: 7px;
       background: #21262d;
       border-radius: 4px;
       overflow: hidden;
-      margin-top: 2px;
+      margin-top: 4px;
     }
     .bar-fill {
       height: 100%;
       width: 0%;
       background: #238636;
-      transition: width 0.3s, background 0.3s;
+      transition: width 0.2s, background 0.2s;
     }
-    #story {
-      line-height: 1.55;
-      margin-bottom: 18px;
-      min-height: 84px;
-      font-size: 15px;
+    #prompt {
+      position: fixed;
+      bottom: 112px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(13, 17, 23, 0.88);
+      border: 1px solid #30363d;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      display: none;
+      z-index: 12;
+      white-space: nowrap;
     }
-    .code-box {
+    #toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(35, 134, 54, 0.92);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      z-index: 15;
+    }
+    /* Джойстик слева */
+    #stick-zone {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      background: rgba(22, 27, 34, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      z-index: 12;
+    }
+    #stick-knob {
+      position: absolute;
+      left: 43px;
+      top: 43px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(230, 237, 243, 0.75);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    /* Зона обзора камерой справа-сверху */
+    #look-zone {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 58%;
+      height: 72%;
+      z-index: 5;
+    }
+    /* Кнопки справа внизу */
+    .controls-right {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
       display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 12px;
+      z-index: 12;
     }
-    .code-box input {
-      flex: 1;
+    .btn-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(33, 38, 45, 0.85);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .btn-circle.action { background: rgba(35, 134, 54, 0.9); }
+    .btn-circle:active { transform: scale(0.94); }
+
+    /* Модалка кодового замка / финала */
+    #modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+    .modal-card input {
+      width: 100%;
+      margin: 12px 0;
       padding: 10px;
+      font-size: 20px;
+      text-align: center;
+      letter-spacing: 6px;
       border-radius: 8px;
       border: 1px solid #30363d;
       background: #0d1117;
       color: #fff;
-      font-size: 16px;
-      text-align: center;
-      letter-spacing: 4px;
     }
-    .choices {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    button {
-      background: #238636;
-      color: #fff;
+    .modal-row { display: flex; gap: 8px; justify-content: center; }
+    .modal-btn {
+      flex: 1;
+      padding: 10px;
       border: none;
       border-radius: 8px;
-      padding: 12px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
+      background: #238636;
+      color: #fff;
+      font-weight: 600;
     }
-    button.secondary {
-      background: #21262d;
-      border: 1px solid #30363d;
-      color: #c9d1d9;
-    }
-    button.danger {
-      background: #da3633;
-    }
-    button:active {
-      opacity: 0.85;
-    }
+    .modal-btn.secondary { background: #30363d; }
   </style>
 </head>
 <body>
-  <div class="game">
-    <div class="header">
-      <h1>Побег из тюрьмы</h1>
-      <span class="badge" id="location-badge">Камера</span>
-    </div>
+  <div id="canvas-wrap"></div>
+  <div id="look-zone"></div>
 
-    <div class="stats">
-      <div>
-        <span>Подозрение охраны: <strong id="suspicion-text">0%</strong></span>
-        <div class="bar-bg"><div class="bar-fill" id="suspicion-bar"></div></div>
-      </div>
-      <div>Инвентарь: <strong id="inventory">пусто</strong></div>
+  <div id="hud">
+    <div class="panel">
+      <div>Локация: <strong id="hud-loc">Камера</strong></div>
+      <div>Подозрение: <strong id="hud-susp">0%</strong></div>
+      <div class="bar-bg"><div class="bar-fill" id="hud-bar"></div></div>
     </div>
-
-    <div id="story"></div>
-    <div id="extra"></div>
-    <div class="choices" id="choices"></div>
+    <div class="panel">
+      <div>Инвентарь: <strong id="hud-inv">пусто</strong></div>
+      <div>Камеры: <strong id="hud-cam">ВКЛ</strong></div>
+    </div>
   </div>
 
-  <script>
-    const SAVE_KEY = "prison_escape_save_v2";
+  <div id="toast"></div>
+  <div id="prompt">Нажми «Действие»</div>
 
-    function defaultState() {
-      return {
-        scene: "cell",
-        suspicion: 0,
-        items: [],
-        camerasOff: false,
-        doorCode: String(Math.floor(1000 + Math.random() * 9000))
-      };
+  <div id="stick-zone"><div id="stick-knob"></div></div>
+  <div class="controls-right">
+    <div class="btn-circle" id="btn-jump">ПРЫЖОК</div>
+    <div class="btn-circle action" id="btn-act">ДЕЙСТВИЕ</div>
+  </div>
+
+  <div id="modal">
+    <div class="modal-card">
+      <h3 id="modal-title" style="margin:0 0 8px;">Заголовок</h3>
+      <p id="modal-text" style="margin:0;font-size:14px;color:#c9d1d9;"></p>
+      <input id="modal-input" type="text" maxlength="4" placeholder="0000" style="display:none;" />
+      <div class="modal-row" style="margin-top:12px;">
+        <button class="modal-btn" id="modal-ok">ОК</button>
+        <button class="modal-btn secondary" id="modal-cancel">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      document.body.innerHTML = '<div style="padding:24px;color:#fff;">Не удалось загрузить 3D-движок (нужен интернет при первом запуске).</div>';
+      throw new Error("THREE not loaded");
     }
+
+    const SAVE_KEY = "prison_escape_3d_v1";
+    const defaultState = () => ({
+      suspicion: 0,
+      items: [],
+      camerasOff: false,
+      doorCode: String(Math.floor(1000 + Math.random() * 9000)),
+      finished: false
+    });
 
     let state = loadState();
-
-    function saveState() {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-    }
-
+    function saveState() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
     function loadState() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) return { ...defaultState(), ...JSON.parse(raw) };
       } catch (e) {}
       return defaultState();
     }
 
-    function addItem(name) {
-      if (!state.items.includes(name)) state.items.push(name);
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2200);
     }
 
-    function hasItem(name) {
-      return state.items.includes(name);
+    // Сцена Three.js
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f14);
+    scene.fog = new THREE.Fog(0x0b0f14, 14, 46);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 120);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.getElementById("canvas-wrap").appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x8b9bb4, 0.9));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(12, 20, 10);
+    scene.add(dirLight);
+
+    // Пол и двор
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(70, 70),
+      new THREE.MeshLambertMaterial({ color: 0x1f2630 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const yard = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 34),
+      new THREE.MeshLambertMaterial({ color: 0x223028 })
+    );
+    yard.rotation.x = -Math.PI / 2;
+    yard.position.set(24, 0.02, 0);
+    scene.add(yard);
+
+    // Стены (AABB коллайдеры)
+    const colliders = [];
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x3b434f });
+    function addWall(x, z, w, d, h = 4.2) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      m.position.set(x, h / 2, z);
+      scene.add(m);
+      colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
     }
 
-    const scenes = {
-      cell: {
-        loc: "Камера",
-        text: "Ты в камере. Ночь, коридор пуст. Под матрасом что-то блестит, на стене старая вентиляционная решётка, а под кроватью лежит смятый листок.",
-        choices: [
-          {
-            label: "Заглянуть под матрас",
-            condition: () => !hasItem("Отвёртка"),
-            action: () => {
-              addItem("Отвёртка");
-              go("found_screwdriver");
-            }
-          },
-          {
-            label: "Поднять листок под кроватью",
-            condition: () => !hasItem("Записка с кодом"),
-            action: () => {
-              addItem("Записка с кодом");
-              go("found_note");
-            }
-          },
-          { label: "Осмотреть вентиляцию", action: () => go("vent") },
-          {
-            label: "Постучать в дверь (шум)",
-            action: () => addSuspicion(45, "guard_angry")
-          }
-        ]
-      },
-      found_screwdriver: {
-        loc: "Камера",
-        text: "Под матрасом спрятана старая отвёртка! Ей можно открутить решётку вентиляции.",
-        choices: [{ label: "Назад в камеру", action: () => go("cell") }]
-      },
-      found_note: {
-        loc: "Камера",
-        text: () => `На мятом листке нацарапан код от двери блока охраны: ${state.doorCode}.`,
-        choices: [{ label: "Запомнить и вернуться", action: () => go("cell") }]
-      },
-      guard_angry: {
-        loc: "Камера",
-        text: "Охранник подошёл к решётке: «Ещё один звук — карцер!» Подозрение выросло.",
-        choices: [{ label: "Отойти от двери", action: () => go("cell") }]
-      },
-      vent: {
-        loc: "Вентиляция",
-        text: "Решётка держится на четырёх ржавых винтах.",
-        choices: [
-          {
-            label: "Открутить винты отвёрткой",
-            condition: () => hasItem("Отвёртка"),
-            action: () => go("vent_hub")
-          },
-          {
-            label: "Попробовать выбить ногой",
-            action: () => addSuspicion(60, "cell")
-          },
-          { label: "Назад в камеру", action: () => go("cell"), secondary: true }
-        ]
-      },
-      vent_hub: {
-        loc: "Вентиляция (развилка)",
-        text: "Ты внутри узкой шахты. Налево тянет запахом проводов (щитовая), прямо слышен тихий гул холодильников (столовая), направо — сразу выход во двор.",
-        choices: [
-          { label: "Налево: в щитовую", action: () => go("power_room") },
-          { label: "Прямо: в столовую", action: () => go("canteen") },
-          {
-            label: "Направо: сразу во двор",
-            action: () => {
-              if (!state.camerasOff) {
-                addSuspicion(70, "yard");
-              } else {
-                go("yard");
-              }
-            }
-          }
-        ]
-      },
-      canteen: {
-        loc: "Столовая",
-        text: "Темно и тихо. На вешалке у служебного входа висит забытая форма охранника, а на столе лежит фонарик.",
-        choices: [
-          {
-            label: "Забрать форму и фонарик",
-            condition: () => !hasItem("Форма охранника"),
-            action: () => {
-              addItem("Форма охранника");
-              addItem("Фонарик");
-              go("canteen");
-            }
-          },
-          { label: "Обратно в вентиляцию", action: () => go("vent_hub"), secondary: true }
-        ]
-      },
-      power_room: {
-        loc: "Щитовая",
-        text: () => state.camerasOff
-          ? "Камеры уже выключены. Рядом висит кодовый замок к шкафчику с ключами от ворот."
-          : "Ты в щитовой. На стене рубильник камер и шкафчик с кодовым замком.",
-        choices: [
-          {
-            label: "Выключить камеры",
-            condition: () => !state.camerasOff,
-            action: () => {
-              state.camerasOff = true;
-              state.suspicion = Math.max(0, state.suspicion - 20);
-              go("power_room");
-            }
-          },
-          {
-            label: "Ввести код на шкафчике",
-            condition: () => !hasItem("Ключи от ворот"),
-            action: () => go("code_lock")
-          },
-          { label: "Выйти во двор", action: () => go("yard") },
-          { label: "Назад в вентиляцию", action: () => go("vent_hub"), secondary: true }
-        ]
-      },
-      code_lock: {
-        loc: "Кодовый замок",
-        text: () => hasItem("Записка с кодом")
-          ? `Введи 4-значный код (подсказка из записки: ${state.doorCode}):`
-          : "Введи 4-значный код от шкафчика с ключами:",
-        customUI: () => {
-          const box = document.createElement("div");
-          box.className = "code-box";
-          const input = document.createElement("input");
-          input.type = "text";
-          input.maxLength = 4;
-          input.placeholder = "0000";
-          const btn = document.createElement("button");
-          btn.textContent = "ОК";
-          btn.onclick = () => {
-            if (input.value === state.doorCode) {
-              addItem("Ключи от ворот");
-              go("power_room");
-            } else {
-              addSuspicion(35, "power_room");
-            }
-          };
-          box.appendChild(input);
-          box.appendChild(btn);
-          return box;
-        },
-        choices: [{ label: "Отмена", action: () => go("power_room"), secondary: true }]
-      },
-      yard: {
-        loc: "Двор тюрьмы",
-        text: "Ты во дворе. Прожектор скользит по земле. Впереди главные ворота и высокий забор с колючей проволокой.",
-        choices: [
-          {
-            label: "Пройти через ворота в форме охранника",
-            condition: () => hasItem("Форма охранника"),
-            action: () => go("win_stealth")
-          },
-          {
-            label: "Открыть ворота ключами",
-            condition: () => hasItem("Ключи от ворот"),
-            action: () => go("win_keys")
-          },
-          {
-            label: "Перелезть через забор",
-            action: () => addSuspicion(70, "win_fence")
-          },
-          { label: "Вернуться в вентиляцию", action: () => go("vent_hub"), secondary: true }
-        ]
-      },
-      win_stealth: {
-        loc: "Свобода!",
-        text: "Идеальный побег! В форме охранника ты спокойно вышел через главные ворота. Никто ничего не заподозрил.",
-        choices: [{ label: "Начать заново", action: restart, secondary: true }]
-      },
-      win_keys: {
-        loc: "Свобода!",
-        text: "Победа! Ты тихо открыл ворота ключами из щитовой и растворился в ночи.",
-        choices: [{ label: "Начать заново", action: restart, secondary: true }]
-      },
-      win_fence: {
-        loc: "Свобода!",
-        text: "Тебя едва не заметил прожектор, но ты успел перемахнуть через забор и убежать в лес!",
-        choices: [{ label: "Начать заново", action: restart, secondary: true }]
-      },
-      fail: {
-        loc: "Тревога!",
-        text: "Подозрение достигло 100%. Завыла сирена, тебя окружила охрана. Побег провалился.",
-        choices: [{ label: "Попробовать снова", action: restart, danger: true }]
+    // Камера (-18.. -6, z: -8..8), коридор (-6..12, z: -3..3), двор (12..36, z: -17..17)
+    addWall(-18, 0, 1, 16.5);
+    addWall(-12, -8, 13, 1);
+    addWall(-12, 8, 13, 1);
+    addWall(-6, -5.5, 1, 5.5);
+    addWall(-6, 5.5, 1, 5.5);
+
+    addWall(3, -3.5, 19, 1);
+    addWall(3, 3.5, 19, 1);
+
+    // Щитовая (ответвление вверх)
+    addWall(2, -11, 1, 15);
+    addWall(8, -11, 1, 15);
+    addWall(5, -18.5, 7, 1);
+
+    // Двор и ворота
+    addWall(24, -17, 25, 1);
+    addWall(24, 17, 25, 1);
+    addWall(36, 0, 1, 35);
+    addWall(12, -10.5, 1, 14.5);
+    addWall(12, 10.5, 1, 14.5);
+
+    // Игрок в стиле Roblox
+    const player = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.55), new THREE.MeshLambertMaterial({ color: 0x2f81f7 }));
+    body.position.y = 1.05;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), new THREE.MeshLambertMaterial({ color: 0xf2cc8f }));
+    head.position.y = 2.05;
+    player.add(body, head);
+    player.position.set(-14, 0, 0);
+    scene.add(player);
+
+    // Охранник-патруль
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.7), new THREE.MeshLambertMaterial({ color: 0xda3633 }));
+    guard.position.set(2, 1.1, 0);
+    scene.add(guard);
+
+    // Интерактивные объекты
+    const interactables = [];
+    function addPickup(id, label, x, z, color, onUse) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color }));
+      mesh.position.set(x, 0.5, z);
+      scene.add(mesh);
+      interactables.push({ id, label, mesh, onUse, done: false });
+    }
+
+    addPickup("screwdriver", "Взять отвёртку", -16, -5, 0xd29922, () => {
+      if (!state.items.includes("Отвёртка")) state.items.push("Отвёртка");
+      showToast("Подобрана отвёртка");
+      return true;
+    });
+
+    addPickup("note", "Прочитать записку с кодом", -16, 5, 0xe6edf3, () => {
+      if (!state.items.includes("Записка")) state.items.push("Записка");
+      openModal("Записка", `На листке код от шкафчика в щитовой: ${state.doorCode}`, false);
+      return false;
+    });
+
+    addPickup("uniform", "Взять форму охранника", 9, 1.5, 0x3fb950, () => {
+      if (!state.items.includes("Форма")) state.items.push("Форма");
+      showToast("Надета форма охранника");
+      return true;
+    });
+
+    addPickup("panel", "Выключить камеры", 5, -16, 0x58a6ff, () => {
+      state.camerasOff = true;
+      state.suspicion = Math.max(0, state.suspicion - 15);
+      showToast("Камеры отключены");
+      return false;
+    });
+
+    addPickup("locker", "Кодовый замок (ключи)", 5, -11, 0xa371f7, () => {
+      if (state.items.includes("Ключи")) { showToast("Ключи уже у тебя"); return false; }
+      openModal("Кодовый замок", state.items.includes("Записка") ? `Подсказка: ${state.doorCode}` : "Введите 4-значный код:", true, (val) => {
+        if (val === state.doorCode) {
+          state.items.push("Ключи");
+          showToast("Код верный! Ключи получены");
+        } else {
+          state.suspicion = Math.min(100, state.suspicion + 30);
+          showToast("Неверный код! +30% подозрения");
+        }
+      });
+      return false;
+    });
+
+    addPickup("gate", "Открыть ворота свободы", 34, 0, 0x2ea043, () => {
+      if (state.items.includes("Форма") || state.items.includes("Ключи")) {
+        state.finished = true;
+        openModal("Свобода!", "Ты сбежал из тюрьмы! Нажми ОК, чтобы начать заново.", false, () => {
+          state = defaultState();
+          player.position.set(-14, 0, 0);
+          interactables.forEach(o => { o.done = false; o.mesh.visible = true; });
+          saveState();
+        });
+      } else {
+        showToast("Нужна форма охранника или ключи из щитовой");
       }
+      return false;
+    });
+
+    // Модалка
+    let modalCallback = null;
+    function openModal(title, text, withInput, cb) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-text").textContent = text;
+      const inp = document.getElementById("modal-input");
+      inp.style.display = withInput ? "block" : "none";
+      inp.value = "";
+      modalCallback = cb || null;
+      document.getElementById("modal").style.display = "flex";
+    }
+    document.getElementById("modal-cancel").onclick = () => {
+      document.getElementById("modal").style.display = "none";
+      modalCallback = null;
+    };
+    document.getElementById("modal-ok").onclick = () => {
+      const val = document.getElementById("modal-input").value.trim();
+      document.getElementById("modal").style.display = "none";
+      if (modalCallback) modalCallback(val);
+      modalCallback = null;
+      saveState();
     };
 
-    function addSuspicion(amount, nextScene) {
-      state.suspicion = Math.min(100, state.suspicion + amount);
-      if (state.suspicion >= 100) {
-        go("fail");
-      } else {
-        go(nextScene);
+    // Управление джойстиком
+    const stickZone = document.getElementById("stick-zone");
+    const stickKnob = document.getElementById("stick-knob");
+    let stickId = null, stickX = 0, stickY = 0;
+
+    stickZone.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      stickId = t.identifier;
+      updateStick(t);
+    });
+    window.addEventListener("touchmove", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === stickId) updateStick(t);
+        if (t.identifier === lookId) updateLook(t);
       }
+    });
+    window.addEventListener("touchend", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === stickId) {
+          stickId = null; stickX = 0; stickY = 0;
+          stickKnob.style.transform = "translate(0px, 0px)";
+        }
+        if (t.identifier === lookId) lookId = null;
+      }
+    });
+    function updateStick(t) {
+      const r = stickZone.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = t.clientX - cx, dy = t.clientY - cy;
+      const maxR = 44, dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      stickX = dx / maxR;
+      stickY = dy / maxR;
     }
 
-    function go(sceneId) {
-      state.scene = sceneId;
+    // Поворот камеры свайпом
+    const lookZone = document.getElementById("look-zone");
+    let lookId = null, lastX = 0, lastY = 0, yaw = 0, pitch = 0.35;
+    lookZone.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      lookId = t.identifier; lastX = t.clientX; lastY = t.clientY;
+    });
+    function updateLook(t) {
+      yaw -= (t.clientX - lastX) * 0.008;
+      pitch = Math.max(0.1, Math.min(0.9, pitch + (t.clientY - lastY) * 0.006));
+      lastX = t.clientX; lastY = t.clientY;
+    }
+
+    // Прыжок и действие
+    let velY = 0, onGround = true;
+    document.getElementById("btn-jump").onclick = () => {
+      if (onGround) { velY = 7.5; onGround = false; }
+    };
+    let nearestObj = null;
+    document.getElementById("btn-act").onclick = () => {
+      if (!nearestObj) return;
+      const remove = nearestObj.onUse();
+      if (remove) { nearestObj.done = true; nearestObj.mesh.visible = false; }
       saveState();
-      render();
+    };
+
+    function collides(x, z) {
+      const r = 0.55;
+      for (const c of colliders) {
+        if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true;
+      }
+      return false;
     }
 
-    function render() {
-      const scene = scenes[state.scene] || scenes.cell;
+    let prevT = performance.now(), guardDir = 1;
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - prevT) / 1000, 0.05);
+      prevT = now;
 
-      document.getElementById("location-badge").textContent = scene.loc;
-      document.getElementById("suspicion-text").textContent = `${state.suspicion}%`;
+      // Движение игрока относительно yaw
+      const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const move = new THREE.Vector3()
+        .addScaledVector(forward, -stickY)
+        .addScaledVector(right, stickX);
 
-      const bar = document.getElementById("suspicion-bar");
+      if (move.lengthSq() > 0.001) {
+        move.normalize().multiplyScalar(6.5 * dt);
+        const nx = player.position.x + move.x;
+        const nz = player.position.z + move.z;
+        if (!collides(nx, player.position.z)) player.position.x = nx;
+        if (!collides(player.position.x, nz)) player.position.z = nz;
+        player.rotation.y = Math.atan2(move.x, move.z);
+      }
+
+      // Прыжок и гравитация
+      velY -= 18 * dt;
+      player.position.y += velY * dt;
+      if (player.position.y <= 0) { player.position.y = 0; velY = 0; onGround = true; }
+
+      // Патруль охранника
+      guard.position.x += guardDir * 2.6 * dt;
+      if (guard.position.x > 10) guardDir = -1;
+      if (guard.position.x < -4) guardDir = 1;
+
+      const distGuard = player.position.distanceTo(guard.position);
+      if (distGuard < 4.5 && !state.camerasOff && !state.items.includes("Форма")) {
+        state.suspicion = Math.min(100, state.suspicion + 18 * dt);
+      } else {
+        state.suspicion = Math.max(0, state.suspicion - 3 * dt);
+      }
+
+      if (state.suspicion >= 100 && !state.finished) {
+        state.finished = true;
+        openModal("Тревога!", "Охранник поднял тревогу. Попробуй снова.", false, () => {
+          state = defaultState();
+          player.position.set(-14, 0, 0);
+          interactables.forEach(o => { o.done = false; o.mesh.visible = true; });
+          saveState();
+        });
+      }
+
+      // Поиск ближайшего объекта
+      nearestObj = null;
+      let bestD = 3.2;
+      for (const o of interactables) {
+        if (o.done) continue;
+        const d = player.position.distanceTo(o.mesh.position);
+        if (d < bestD) { bestD = d; nearestObj = o; }
+      }
+      const prompt = document.getElementById("prompt");
+      if (nearestObj) {
+        prompt.textContent = nearestObj.label;
+        prompt.style.display = "block";
+      } else {
+        prompt.style.display = "none";
+      }
+
+      // Камера от третьего лица (как в Roblox)
+      const camDist = 6.5;
+      const cx = player.position.x + Math.sin(yaw) * Math.cos(pitch) * camDist;
+      const cy = player.position.y + 1.8 + Math.sin(pitch) * camDist;
+      const cz = player.position.z + Math.cos(yaw) * Math.cos(pitch) * camDist;
+      camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.22);
+      camera.lookAt(player.position.x, player.position.y + 1.6, player.position.z);
+
+      // HUD
+      const loc = player.position.x < -6 ? "Камера" : (player.position.x > 12 ? "Двор" : (player.position.z < -4 ? "Щитовая" : "Коридор"));
+      document.getElementById("hud-loc").textContent = loc;
+      document.getElementById("hud-susp").textContent = `${Math.round(state.suspicion)}%`;
+      const bar = document.getElementById("hud-bar");
       bar.style.width = `${state.suspicion}%`;
-      bar.style.background =
-        state.suspicion < 40 ? "#238636" : state.suspicion < 75 ? "#d29922" : "#da3633";
+      bar.style.background = state.suspicion < 40 ? "#238636" : (state.suspicion < 75 ? "#d29922" : "#da3633");
+      document.getElementById("hud-inv").textContent = state.items.length ? state.items.join(", ") : "пусто";
+      document.getElementById("hud-cam").textContent = state.camerasOff ? "ВЫКЛ" : "ВКЛ";
 
-      document.getElementById("inventory").textContent =
-        state.items.length ? state.items.join(", ") : "пусто";
-
-      const textVal = typeof scene.text === "function" ? scene.text() : scene.text;
-      document.getElementById("story").textContent = textVal;
-
-      const extraEl = document.getElementById("extra");
-      extraEl.innerHTML = "";
-      if (scene.customUI) extraEl.appendChild(scene.customUI());
-
-      const choicesEl = document.getElementById("choices");
-      choicesEl.innerHTML = "";
-      scene.choices.forEach(c => {
-        if (c.condition && !c.condition()) return;
-        const btn = document.createElement("button");
-        btn.textContent = c.label;
-        if (c.secondary) btn.className = "secondary";
-        if (c.danger) btn.className = "danger";
-        btn.onclick = c.action;
-        choicesEl.appendChild(btn);
-      });
+      renderer.render(scene, camera);
     }
+    requestAnimationFrame(animate);
 
-    function restart() {
-      state = defaultState();
-      saveState();
-      render();
-    }
-
-    render();
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
   </script>
 </body>
 </html>
